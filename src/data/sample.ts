@@ -40,7 +40,8 @@ function person(name: string, i: number, now: number, openEvery = 9): Person {
     friends: n(9),
     joinedAt: new Date(now - age),
     lastSeen: hidden ? null : new Date(now - idle),
-    online: open && !hidden,
+    // Someone whose clock was set back was here long ago.
+    online: open && !hidden && Date.now() - now < MINUTE,
   };
 }
 
@@ -50,6 +51,9 @@ const RELEASES: [string, string, number, number][] = [
   ["1.0.5", "2026-12-16", 5, 81], ["1.0.4", "2026-12-15", 3, 78], ["1.0.3", "2026-12-14", 9, 76], ["1.0.2", "2026-12-14", 3, 76], ["1.0.1", "2026-12-11", 15, 76],
 ];
 
+/** Older made-up versions, for looking at a long list and at large numbers. */
+const OLDER = Array.from({ length: 27 }, (_, i): (typeof RELEASES)[number] => [`0.${27 - i}.0`, `2026-${i < 15 ? "10" : "09"}-${String(28 - (i % 15)).padStart(2, "0")}`, 40 + ((i * 317) % 1900), 70 - i]);
+
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 /** The longest name (30), username (20) and status (60) the Firestore rules accept. */
@@ -58,7 +62,7 @@ const LONGEST: Partial<Person>[] = [
   { name: "Wolfeschlegelsteinhausenberger", username: "wolfeschlegelsteinha" },
 ];
 
-/** Modes for looking at each state: "" (full), "few", "many", "busy", "empty", "error", "slow", "signin", "denied". */
+/** Modes for looking at each state: "" (full), "few", "many", "cut" (more accounts than are loaded), "busy", "empty", "error", "slow", "signin", "denied". */
 export function sampleBackend(mode: string): Backend {
   const load = async <T>(value: T): Promise<T> => {
     await wait(mode === "slow" ? 600_000 : 250);
@@ -85,8 +89,8 @@ export function sampleBackend(mode: string): Backend {
     async signInWithEmail() { await wait(500); throw new ReadableError("That email and password do not match an account."); },
     async signOut() { listener?.(null); },
     async isAdmin() { await wait(100); return mode !== "denied"; },
-    loadPeople: async () => { const p = people(); return load({ people: p, total: p.length }); },
-    loadReleases: () => load(mode === "empty" ? [] : RELEASES.map(([version, date, downloads, sizeMb]): Release =>
+    loadPeople: async () => { const p = people(); return load({ people: p, total: mode === "cut" ? 6000 : p.length }); },
+    loadReleases: () => load(mode === "empty" ? [] : (mode === "many" ? [...RELEASES, ...OLDER] : RELEASES).map(([version, date, downloads, sizeMb]): Release =>
       ({ version, publishedAt: new Date(`${date}T09:00:00`), downloads, sizeMb, url: `https://github.com/m3lloo/huss/releases/tag/v${version}` }))),
   };
 }

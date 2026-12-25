@@ -5,16 +5,22 @@ import { DAY } from "./time";
 
 export const FILTERS = ["all", "now", "day", "week", "quiet", "private", "new"] as const;
 export type Filter = (typeof FILTERS)[number];
+export const FILTER_NAMES: Record<Filter, string> = {
+  all: "Everyone", now: "Open now", day: "Opened last day", week: "Opened last 7 days", quiet: "Away over a week", private: "Not shared", new: "Joined last 7 days",
+};
 export const SORTS = ["joined", "seen", "friends", "name"] as const;
 export type Sort = (typeof SORTS)[number];
 export const PAGE_SIZES = [20, 50, 100] as const;
 
-export interface View { q: string; show: Filter; sort: Sort | null; asc: boolean; page: number; size: number }
+export const LOOKS = ["cards", "table"] as const;
+export type Look = (typeof LOOKS)[number];
+
+export interface View { q: string; show: Filter; sort: Sort | null; asc: boolean; page: number; size: number; look: Look }
 
 const oneOf = <T extends string>(all: readonly T[], v: string | null): T | null => all.find((x) => x === v) ?? null;
 
-/** The list's whole state lives in the address, so it survives a refresh and can be bookmarked. */
-export function readView(params: URLSearchParams): View {
+/** The list's whole state lives in the address, so it survives a refresh and can be bookmarked. `look` is for an address that does not say. */
+export function readView(params: URLSearchParams, look: Look = "cards"): View {
   const sort = oneOf(SORTS, params.get("sort"));
   const size = Number(params.get("size"));
   return {
@@ -24,6 +30,7 @@ export function readView(params: URLSearchParams): View {
     asc: params.has("dir") ? params.get("dir") === "asc" : sort === "name",
     page: Math.max(1, Math.floor(Number(params.get("page"))) || 1),
     size: PAGE_SIZES.find((s) => s === size) ?? PAGE_SIZES[0],
+    look: oneOf(LOOKS, params.get("look")) ?? look,
   };
 }
 
@@ -35,6 +42,7 @@ export function writeView(v: View): URLSearchParams {
   if (v.sort && v.asc !== (v.sort === "name")) p.set("dir", v.asc ? "asc" : "desc");
   if (v.page > 1) p.set("page", String(v.page));
   if (v.size !== PAGE_SIZES[0]) p.set("size", String(v.size));
+  if (v.look !== "cards") p.set("look", v.look);
   return p;
 }
 
@@ -59,7 +67,7 @@ function compare(a: Person, b: Person, sort: Sort, asc: boolean): number {
   return (x - y) * (asc ? 1 : -1);
 }
 
-export interface Page { rows: Person[]; found: number; page: number; pages: number }
+export interface Page { rows: Person[]; found: Person[]; page: number; pages: number }
 
 export function applyView(people: Person[], v: View, now: Date): Page {
   const shown = people.filter((p) => passes(p, v.show, now));
@@ -74,5 +82,5 @@ export function applyView(people: Person[], v: View, now: Date): Page {
   }
   const pages = Math.max(1, Math.ceil(found.length / v.size));
   const page = Math.min(v.page, pages);
-  return { rows: found.slice((page - 1) * v.size, page * v.size), found: found.length, page, pages };
+  return { rows: found.slice((page - 1) * v.size, page * v.size), found, page, pages };
 }

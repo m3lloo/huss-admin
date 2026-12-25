@@ -11,7 +11,7 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { broken: boolean
   render() {
     if (!this.state.broken) return this.props.children;
     return (
-      <main className="container">
+      <main className="container page">
         <div className="state" role="alert">
           <h1>The admin stopped working</h1>
           <p>Nothing in HUSS was changed. Reload the page to go on.</p>

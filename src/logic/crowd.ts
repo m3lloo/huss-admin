@@ -1,26 +1,41 @@
-/** `room` is how wide this place is before it touches the next person. */
-export interface Spot { x: number; bottom: number; height: number; row: number; room: number }
-export interface Crowd { spots: Spot[]; height: number }
+import type { Person } from "../data/types";
+import { type Activity, activityOf, byRecency } from "./stats";
 
-const MAX_HEIGHT = 200;
-const MAX_GAP = 170;
-const FEET = 34;
+/** A stretch of the line: people who opened HUSS about equally long ago. */
+export interface Stretch { show: Activity; first: number; count: number; x: number }
+export interface Line { people: Person[]; stretches: Stretch[]; step: number; gap: number; width: number }
 
-/** Where each person stands: up to three rows, the first person at the front, each row a little smaller and further back. */
-export function arrange(count: number, width: number): Crowd {
-  const front = Math.max(3, Math.min(6, Math.floor(width / 140)));
-  const rows = [front, front + 1, front + 2];
-  const tall = Math.min(MAX_HEIGHT, (width / front) * 1.35);
-  const spots: Spot[] = [];
-  rows.forEach((room, row) => {
-    const n = Math.min(room, count - spots.length);
-    const gap = Math.min(width / room, MAX_GAP);
-    for (let i = 0; i < n; i++) {
-      // The middle of a row fills first, then outwards, so a short row stays centred.
-      const side = (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) + (n % 2 === 0 ? 0.5 : 0);
-      spots.push({ x: width / 2 + side * gap, bottom: FEET + row * tall * 0.4, height: Math.round(tall * (1 - row * 0.15)), row, room: gap });
-    }
+/** Everyone in one line, whoever opened HUSS last at the front. `step` is the room for one person, `gap` the space between two stretches. */
+export function lineUp(everyone: Person[], now: Date, step: number, gap: number): Line {
+  const people = byRecency(everyone, now);
+  const stretches: Stretch[] = [];
+  people.forEach((p, i) => {
+    const show = activityOf(p, now);
+    const last = stretches.at(-1);
+    if (last?.show === show) last.count++;
+    else stretches.push({ show, first: i, count: 1, x: i * step + stretches.length * gap });
   });
-  const used = Math.max(1, new Set(spots.map((s) => s.row)).size);
-  return { spots, height: Math.round(FEET + tall * (1 + (used - 1) * 0.27) + 28) };
+  return { people, stretches, step, gap, width: people.length * step + Math.max(0, stretches.length - 1) * gap };
+}
+
+const stretchOf = (line: Line, i: number) => line.stretches.findLast((s) => i >= s.first) ?? line.stretches[0];
+
+/** The middle of the place where person `i` stands. */
+export function placeOf(line: Line, i: number): number {
+  const s = stretchOf(line, i);
+  return s.x + (i - s.first + 0.5) * line.step;
+}
+
+/** Where a point of the line falls on the bar under it, 0 to 1. The bar has no gaps, so its parts are true shares. */
+export function toBar(line: Line, x: number): number {
+  const s = line.stretches.findLast((z) => x >= z.x);
+  if (!s) return 0;
+  return (s.first + Math.min(s.count, (x - s.x) / line.step)) / line.people.length;
+}
+
+/** The point of the line at a share of the bar. */
+export function fromBar(line: Line, share: number): number {
+  const i = Math.max(0, Math.min(1, share)) * line.people.length;
+  const s = stretchOf(line, i);
+  return s ? s.x + (i - s.first) * line.step : 0;
 }

@@ -5,27 +5,37 @@
 :root {
   color-scheme: dark;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
-  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.1875rem; --text-xl: 1.4375rem; --text-2xl: 1.75rem; --text-3xl: 2.125rem; --text-figure: 4.5rem;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.1875rem; --text-xl: 1.4375rem; --text-2xl: 1.75rem; --text-3xl: 2.125rem; --text-display: 3rem; --text-figure: 4rem;
   --font-display: "Bricolage", ui-sans-serif, system-ui, sans-serif; --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --display-weight: 800; --tracking-display: -0.03em;
 
-  --color-accent: oklch(93.2% 0.192 127); --color-accent-ink: oklch(15.7% 0.003 197); --color-focus: oklch(93.2% 0.192 127);
+  --color-accent: oklch(93.2% 0.192 127); --color-accent-ink: oklch(15.7% 0.003 197); --color-focus: var(--color-accent);
   --color-paper: color-mix(in srgb, var(--color-accent) 2.5%, #0F1214); --color-paper-2: color-mix(in srgb, var(--color-accent) 3.5%, #1A1E21); --color-paper-3: color-mix(in srgb, var(--color-accent) 4%, #23292C);
   --color-ink: oklch(97.1% 0.002 165); --color-ink-2: oklch(90% 0.004 170); --color-muted: oklch(73.3% 0.011 174);
   --color-rule: color-mix(in srgb, var(--color-accent) 5%, #343B3E);
   --color-error: oklch(75% 0.15 25);
   --color-lip: color-mix(in srgb, black 45%, var(--color-paper-3)); --color-lip-accent: color-mix(in srgb, black 45%, var(--color-accent));
-  --color-accent-press: color-mix(in oklab, var(--color-accent) 86%, black);
-  --color-bar-quiet: color-mix(in oklab, var(--color-accent) 42%, var(--color-paper-2));
+  --color-accent-press: color-mix(in oklab, var(--color-accent) 86%, black); --color-accent-shine: color-mix(in oklab, var(--color-accent) 55%, white);
+  --color-bar-quiet: color-mix(in oklab, var(--color-accent) 42%, var(--color-paper-2)); --color-bar-quiet-lip: color-mix(in oklab, var(--color-accent) 24%, var(--color-paper-2));
   --color-hit: color-mix(in oklab, var(--color-accent) 26%, var(--color-paper-2));
-  --color-wall: color-mix(in srgb, var(--color-accent) 13%, var(--color-paper)); --color-wall-2: color-mix(in srgb, var(--color-accent) 17%, var(--color-paper));
-  --color-floor: color-mix(in srgb, var(--color-accent) 24%, var(--color-paper)); --color-skirting: color-mix(in srgb, var(--color-accent) 34%, var(--color-paper));
+  --color-scrim: color-mix(in srgb, #0F1214 72%, transparent);
 
-  --radius-card: 24px; --radius-control: 12px; --radius-pill: 999px;
+  /* Lime as a whole surface: the overview's world and the sign-in window. */
+  --color-field: oklch(90.5% 0.2 127); --color-field-ink: var(--color-accent-ink); --color-field-muted: color-mix(in oklab, var(--color-accent-ink) 72%, var(--color-field));
+  --color-field-2: color-mix(in oklab, var(--color-field) 88%, black); --color-field-3: color-mix(in oklab, var(--color-field) 80%, black); --color-field-lip: color-mix(in oklab, var(--color-field) 62%, black);
+  --color-block: #1D2225; --color-block-top: #414A4E; --color-block-side: #0B0D0E;
+  /* From who has it open now to who has been away longest. */
+  --color-part-now: var(--color-field-ink); --color-part-day: color-mix(in oklab, var(--color-field-ink) 74%, var(--color-field)); --color-part-week: color-mix(in oklab, var(--color-field-ink) 54%, var(--color-field));
+  --color-part-quiet: color-mix(in oklab, var(--color-field-ink) 35%, var(--color-field)); --color-part-private: color-mix(in oklab, var(--color-field-ink) 17%, var(--color-field));
+
+  --radius-sheet: 28px; --radius-card: 20px; --radius-control: 12px; --radius-block: 4px;
+  --shadow-float: 0 0 0 1px var(--color-rule), 0 18px 44px -18px rgb(0 0 0 / 0.65);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms;
-  --container: 1312px; --gutter: 32px; --gap-columns: 32px; --bar-h: 64px; --tabbar-h: 0px;
-  --z-raised: 10; --z-sticky: 200; --z-sticky-nav: 300; --z-toast: 500;
+  --container: 1376px; --gutter: 40px; --gap-columns: 32px; --bar-h: 60px; --dock-h: 0px;
+  --edge: max(var(--gutter), calc((100% - var(--container)) / 2 + var(--gutter)));
+  --z-raised: 10; --z-nav: 300; --z-sheet: 400; --z-toast: 500;
 }
-@media (max-width: 60rem) { :root { --gutter: 24px; --gap-columns: 24px; } }
-@media (max-width: 44rem) { :root { --gutter: 16px; --gap-columns: 16px; --bar-h: 56px; --tabbar-h: 64px; --text-figure: 3.5rem; } }
+@media (max-width: 64rem) { :root { --gutter: 24px; --gap-columns: 24px; } }
+@media (max-width: 44rem) { :root { --gutter: 16px; --gap-columns: 16px; --bar-h: 56px; --dock-h: 84px; --text-display: 2.25rem; --text-figure: 3rem; } }
+@media (max-width: 17rem) { :root { --text-display: 1.75rem; --text-3xl: 1.75rem; } }

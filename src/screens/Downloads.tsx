@@ -1,51 +1,61 @@
-import { PackageOpen } from "lucide-react";
-import { useState } from "react";
-import { useTitle } from "../components/hooks";
+import { ExternalLink, PackageOpen } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import Blocks from "../components/Blocks";
+import { BlockBar, barScale, useLaidBars } from "../components/Columns";
+import { NARROW, PHONE, useMedia, useTitle } from "../components/hooks";
 import { Button, Failed, Skeleton, State } from "../components/ui";
-import { GITHUB_REPO } from "../config";
+import { RELEASES_URL } from "../config";
 import { useData } from "../data/useData";
-import { totalDownloads } from "../logic/stats";
+import { fitWord } from "../logic/blocks";
+import { formatCount, totalDownloads } from "../logic/stats";
 import { formatDay } from "../logic/time";
 
 const FIRST = 20;
+const MOST_BLOCKS = 24;
 
 export default function Downloads() {
   useTitle("Downloads");
   const { releases, refresh } = useData();
   const [all, setAll] = useState(false);
+  const phone = useMedia(PHONE), narrow = useMedia(NARROW);
+  const table = useRef<HTMLTableElement>(null);
   const list = releases.data ?? [];
-  const most = Math.max(1, ...list.map((r) => r.downloads));
-  if (!releases.data && releases.error) return <Failed page message={releases.error} retry={refresh} busy={releases.busy} />;
+  const word = String(totalDownloads(list));
+  const scale = barScale(list.map((r) => r.downloads), MOST_BLOCKS);
+  useLaidBars(table, list.length > 0);
+  // The button is gone after this, so the focus goes on to the first version that was hidden.
+  useEffect(() => { if (all) table.current?.querySelectorAll<HTMLElement>("tbody a")[FIRST]?.focus({ preventScroll: true }); }, [all]);
+  if (!releases.data && releases.error) return <div className="container page"><Failed page message={releases.error} retry={refresh} busy={releases.busy} /></div>;
   return (
-    <div className="downloads" data-refreshing={releases.busy && releases.data !== null}>
-      <div className="screen__head">
-        <div>
-          <h1 className="figure">{releases.data ? <b>{totalDownloads(list).toLocaleString("en")}</b> : <Skeleton width="6rem" height="4.5rem" />} downloads</h1>
+    <div className="container page downloads" data-refreshing={releases.busy && releases.data !== null}>
+      <div className="total">
+        <div className="total__number">{releases.data ? <Blocks name="downloads" text={word} height={fitWord(word, phone ? 108 : narrow ? 180 : 230, phone ? 260 : 560)} /> : <Skeleton kind="skel--number" />}</div>
+        <div className="total__words">
+          <h1>{releases.data && <span className="visually-hidden">{formatCount(totalDownloads(list))} </span>}downloads</h1>
           <p>GitHub counts every download of the app, updates included. It does not say who.</p>
+          <a className="btn" href={RELEASES_URL} target="_blank" rel="noreferrer">Open releases on GitHub<ExternalLink size={16} aria-hidden="true" /></a>
         </div>
-        <a className="btn" href={`https://github.com/${GITHUB_REPO}/releases`} target="_blank" rel="noreferrer">Open releases on GitHub</a>
       </div>
       {releases.data && list.length === 0 ? (
         <State icon={PackageOpen} title="No versions yet">Publish a release on GitHub and its downloads show up here.</State>
       ) : (
-        <div className="sideways">
-          <table className="table" aria-busy={!releases.data}>
-            <thead><tr><th scope="col"><span>Version</span></th><th scope="col"><span>Released</span></th><th scope="col" className="wide"><span>Size</span></th><th scope="col" className="grow" colSpan={2}><span>Downloads</span></th></tr></thead>
-            <tbody>
-              {!releases.data && Array.from({ length: 6 }, (_, i) => <tr key={i}><td colSpan={5}><Skeleton height="1.5rem" /></td></tr>)}
-              {list.slice(0, all ? undefined : FIRST).map((r, i) => (
-                <tr key={r.version}>
-                  <td className="num"><a href={r.url} target="_blank" rel="noreferrer">{r.version}</a>{i === 0 && <span className="muted newest">newest</span>}</td>
-                  <td className="num">{r.publishedAt ? formatDay(r.publishedAt) : "Not known"}</td>
-                  <td className="num wide">{r.sizeMb === null ? "No file" : `${r.sizeMb}\u00a0MB`}</td>
-                  <td className="grow"><span className="meter" style={{ display: "block" }} aria-hidden="true"><i data-latest={i === 0 || undefined} style={{ width: `${(r.downloads / most) * 100}%` }} /></span></td>
-                  <td className="num end">{r.downloads}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <table ref={table} className="table table--releases" role="table" aria-busy={!releases.data}>
+          <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Version</th><th scope="col" role="columnheader">Released</th><th scope="col" role="columnheader">Size</th><th scope="col" role="columnheader" colSpan={2}>Downloads</th></tr></thead>
+          <tbody role="rowgroup">
+            {!releases.data && Array.from({ length: 6 }, (_, i) => <tr key={i} role="row"><td role="cell" colSpan={5}><Skeleton height="2rem" /></td></tr>)}
+            {list.slice(0, all ? undefined : FIRST).map((r, i) => (
+              <tr key={r.version} role="row" data-latest={i === 0 || undefined}>
+                <td role="cell" className="num version"><a href={r.url} target="_blank" rel="noreferrer">{r.version}</a></td>
+                <td role="cell" className="num released">{r.publishedAt ? formatDay(r.publishedAt) : "Not known"}{i === 0 && <> <span className="newest">newest</span></>}</td>
+                <td role="cell" className="num size">{r.sizeMb === null ? "No file" : `${r.sizeMb}\u00a0MB`}</td>
+                <td role="cell" className="num count">{formatCount(r.downloads)}</td>
+                <td role="cell" className="grow"><BlockBar value={r.downloads} scale={scale} row={i} latest={i === 0} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
+      {scale.unit > 1 && <p className="chart__unit">One block is {formatCount(scale.unit)} downloads.</p>}
       {!all && list.length > FIRST && <div className="pager"><Button onClick={() => setAll(true)}>Show all {list.length} versions</Button></div>}
     </div>
   );

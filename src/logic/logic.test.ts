@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { DEFAULT_AVATAR } from "../character/avatar";
 import type { Person } from "../data/types";
-import { applyView, readView, type View, writeView } from "./list";
+import { applyView, type Filter, passes, readView, type View, writeView } from "./list";
 import { highlight, nearly, score } from "./search";
-import { activityOf, byRecency, signups, ticks, totals } from "./stats";
+import { activityOf, byRecency, signups, ticks } from "./stats";
 import { ago, DAY, HOUR, MINUTE } from "./time";
 
 const NOW = new Date(2026, 11, 25, 12, 0, 0);
@@ -15,9 +15,9 @@ function person(over: Partial<Person> = {}): Person {
 const view = (over: Partial<View> = {}): View => ({ ...readView(new URLSearchParams()), ...over });
 
 describe("activity", () => {
-  test("open now needs a fresh report, not just the online flag", () => {
+  test("whoever had it open when the page loaded stays so while the page just stands there", () => {
     expect(activityOf(person({ online: true, lastSeen: before(60_000) }), NOW)).toBe("now");
-    expect(activityOf(person({ online: true, lastSeen: before(10 * MINUTE) }), NOW)).toBe("day");
+    expect(activityOf(person({ online: true, lastSeen: before(3 * HOUR) }), NOW)).toBe("now");
     expect(activityOf(person({ online: false, lastSeen: before(1000) }), NOW)).toBe("day");
   });
 
@@ -27,9 +27,11 @@ describe("activity", () => {
     expect(activityOf(person({ lastSeen: null }), NOW)).toBe("private");
   });
 
-  test("totals count open people as part of the last day", () => {
-    const people = [person({ online: true, lastSeen: before(1000), joinedAt: before(DAY) }), person({ lastSeen: before(3 * HOUR) }), person({ lastSeen: null })];
-    expect(totals(people, NOW)).toEqual({ openNow: 1, lastDay: 2, joinedThisWeek: 1 });
+  test("whoever has it open also counts for the last day and the last 7 days", () => {
+    const people = [person({ online: true, lastSeen: before(1000), joinedAt: before(DAY) }), person({ lastSeen: before(3 * HOUR) }), person({ lastSeen: before(3 * DAY) }), person({ lastSeen: null })];
+    const count = (f: Filter) => people.filter((p) => passes(p, f, NOW)).length;
+    expect({ all: count("all"), now: count("now"), day: count("day"), week: count("week"), quiet: count("quiet"), private: count("private"), new: count("new") })
+      .toEqual({ all: 4, now: 1, day: 2, week: 3, quiet: 0, private: 1, new: 1 });
   });
 
   test("the crowd puts open people first and hidden people last", () => {
@@ -45,6 +47,7 @@ describe("signups", () => {
     expect(b.at(-1)?.count).toBe(1);
     expect(b[0].count).toBe(1);
     expect(b.reduce((s, x) => s + x.count, 0)).toBe(2);
+    expect(b.at(-1)?.people).toHaveLength(1);
   });
 
   test("weekly and monthly buckets end today", () => {
@@ -113,14 +116,23 @@ describe("list", () => {
   test("a page past the end shows the last page", () => {
     const many = Array.from({ length: 45 }, (_, i) => person({ uid: `p${i}` }));
     const p = applyView(many, view({ page: 99 }), NOW);
-    expect([p.page, p.pages, p.rows.length, p.found]).toEqual([3, 3, 5, 45]);
+    expect([p.page, p.pages, p.rows.length, p.found.length]).toEqual([3, 3, 5, 45]);
   });
   test("the address keeps the whole view and ignores junk", () => {
-    const v = view({ q: "ana", show: "week", sort: "name", asc: false, page: 2, size: 50 });
+    const v = view({ q: "ana", show: "week", sort: "name", asc: false, page: 2, size: 50, look: "table" });
     expect(readView(writeView(v))).toEqual(v);
     expect(writeView(view()).toString()).toBe("");
-    expect(readView(new URLSearchParams("show=evil&sort=x&page=-4&size=9999"))).toEqual(view());
+    expect(readView(new URLSearchParams("show=evil&sort=x&page=-4&size=9999&look=3d"))).toEqual(view());
   });
+});
+
+test("days ago are counted on the calendar", () => {
+  const morning = new Date(2026, 11, 25, 9);
+  expect(ago(new Date(2026, 11, 24, 23), morning)).toBe("10 hours ago");
+  expect(ago(new Date(2026, 11, 24, 8), morning)).toBe("yesterday");
+  expect(ago(new Date(2026, 11, 23, 20), morning)).toBe("2 days ago");
+  expect(ago(new Date(2026, 11, 22, 20), morning)).toBe("3 days ago");
+  expect(ago(new Date(2026, 10, 25, 20), morning)).toBe("30 days ago");
 });
 
 test("ago", () => {

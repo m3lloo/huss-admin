@@ -27,9 +27,17 @@ describe("toPerson", () => {
   const profile = { username: "ines_1", displayName: "Ines", hussCode: "123456", status: "hi", connectionCount: 2, createdAt: stamp("2026-12-20T10:00:00Z") };
 
   test("joins a profile with its presence", () => {
-    const p = toPerson("u1", profile, { online: true, hidden: false, lastSeen: stamp("2026-12-25T10:00:00Z") });
+    const p = toPerson("u1", profile, { online: true, hidden: false, lastSeen: stamp("2026-12-25T10:00:00Z") }, Date.parse("2026-12-25T10:01:00Z"));
     expect(p).toMatchObject({ uid: "u1", name: "Ines", friends: 2, online: true });
     expect(p.lastSeen?.toISOString()).toBe("2026-12-25T10:00:00.000Z");
+  });
+
+  test("open now needs a fresh report, not just the online flag", () => {
+    const online = (at: string, over = {}) => toPerson("u1", profile, { online: true, hidden: false, lastSeen: stamp("2026-12-25T10:00:00Z"), ...over }, Date.parse(at)).online;
+    expect(online("2026-12-25T10:03:00Z")).toBe(true);
+    expect(online("2026-12-25T10:04:00Z")).toBe(false);
+    expect(online("2026-12-25T10:00:10Z", { online: false })).toBe(false);
+    expect(online("2026-12-25T10:00:10Z", { lastSeen: null })).toBe(false);
   });
 
   test("never shows when a person who hides their status was here", () => {

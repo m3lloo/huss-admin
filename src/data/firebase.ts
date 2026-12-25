@@ -3,17 +3,18 @@ import {
   GoogleAuthProvider, browserLocalPersistence, browserPopupRedirectResolver, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth,
   onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut,
 } from "firebase/auth";
-import { collection, connectFirestoreEmulator, doc, getCount, getDoc, getDocs, getFirestore, limit, orderBy, query, where } from "firebase/firestore/lite";
+import { collection, connectFirestoreEmulator, doc, type DocumentData, getCount, getDoc, getDocs, getFirestore, limit, orderBy, query, startAfter, where } from "firebase/firestore/lite";
 import { firebaseConfig } from "../config";
 import { useEmulator } from "./backend";
 import { toPerson } from "./person";
-import { fetchReleases } from "./releases";
+import { fetchReleases, savedReleases } from "./releases";
 import { type Backend, type PeopleData, ReadableError } from "./types";
 
 /** Each profile is one read from the free daily quota the app also uses. */
 const PEOPLE_LIMIT = 1000;
 
 const NO_MATCH = "That email and password do not match an account.";
+const NO_ANSWER = "Could not reach Firestore. Check your connection and try again.";
 
 const MESSAGES: Record<string, string> = {
   "auth/invalid-credential": NO_MATCH,
@@ -30,7 +31,9 @@ const MESSAGES: Record<string, string> = {
   "auth/operation-not-allowed": "This way of signing in is turned off in Firebase.",
   "permission-denied": "Firestore refused to show this. Publish the newest firestore.rules, then try again.",
   "resource-exhausted": "Today's free Firestore reads are used up. They reset at midnight Pacific time.",
-  "unavailable": "Could not reach Firestore. Check your connection and try again.",
+  "unavailable": NO_ANSWER,
+  // The SDK's word for a request that never got an answer.
+  "unknown": NO_ANSWER,
 };
 
 const CANCELLED = new Set(["auth/popup-closed-by-user", "auth/cancelled-popup-request"]);
@@ -58,14 +61,22 @@ export function firebaseBackend(): Backend {
     connectFirestoreEmulator(db, "127.0.0.1", 8080);
   }
 
+  /** Everyone who shares their status. Reads on until an answer is not full, because whoever is left out seems to hide it. */
+  async function readPresence(): Promise<Map<string, DocumentData>> {
+    const seen = new Map<string, DocumentData>();
+    // The rules only answer this question: people who hide their status are never sent.
+    const sharing = query(collection(db, "presence"), where("hidden", "==", false), limit(PEOPLE_LIMIT));
+    let answer = await getDocs(sharing);
+    for (;;) {
+      for (const d of answer.docs) seen.set(d.id, d.data());
+      if (answer.size < PEOPLE_LIMIT) return seen;
+      answer = await getDocs(query(sharing, startAfter(answer.docs.at(-1))));
+    }
+  }
+
   async function readPeople(): Promise<PeopleData> {
     const users = collection(db, "users");
-    const [profiles, presence] = await Promise.all([
-      getDocs(query(users, orderBy("createdAt", "desc"), limit(PEOPLE_LIMIT))),
-      // The rules only allow this exact question: people who hide their status are never sent.
-      getDocs(query(collection(db, "presence"), where("hidden", "==", false), limit(PEOPLE_LIMIT))),
-    ]);
-    const seen = new Map(presence.docs.map((d) => [d.id, d.data()]));
+    const [profiles, seen] = await Promise.all([getDocs(query(users, orderBy("createdAt", "desc"), limit(PEOPLE_LIMIT))), readPresence()]);
     const people = profiles.docs.map((d) => toPerson(d.id, d.data(), seen.get(d.id)));
     const total = people.length < PEOPLE_LIMIT ? people.length : (await getCount(users)).data().count;
     return { people, total };
@@ -90,5 +101,6 @@ export function firebaseBackend(): Backend {
     isAdmin: async (uid) => (await readable(getDoc(doc(db, "admins", uid)))).exists(),
     loadPeople: () => readable(readPeople()),
     loadReleases: fetchReleases,
+    lastReleases: () => savedReleases()?.releases ?? null,
   };
 }

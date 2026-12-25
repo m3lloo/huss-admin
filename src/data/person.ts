@@ -6,6 +6,9 @@ import type { Person } from "./types";
 
 type Fields = Record<string, unknown>;
 
+/** The app reports every 90 seconds while open; two missed reports mean it was closed (Presence.staleAfter). */
+const STALE_AFTER = 200_000;
+
 const isFields = (v: unknown): v is Fields => typeof v === "object" && v !== null;
 const text = (v: unknown) => (typeof v === "string" ? v : "");
 
@@ -32,8 +35,8 @@ export function decodeAvatar(raw: unknown): AvatarConfig {
   };
 }
 
-export function toPerson(uid: string, profile: Fields, presence?: Fields): Person {
-  const shared = presence !== undefined && presence.hidden !== true;
+export function toPerson(uid: string, profile: Fields, presence?: Fields, loadedAt = Date.now()): Person {
+  const lastSeen = presence && presence.hidden !== true ? date(presence.lastSeen) : null;
   const friends = Number(profile.connectionCount);
   return {
     uid,
@@ -44,8 +47,8 @@ export function toPerson(uid: string, profile: Fields, presence?: Fields): Perso
     avatar: decodeAvatar(profile.avatar),
     friends: Number.isFinite(friends) && friends > 0 ? Math.floor(friends) : 0,
     joinedAt: date(profile.createdAt),
-    lastSeen: shared ? date(presence.lastSeen) : null,
-    online: shared && presence.online === true,
+    lastSeen,
+    online: lastSeen !== null && presence?.online === true && loadedAt - lastSeen.getTime() < STALE_AFTER,
   };
 }
 

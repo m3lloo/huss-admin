@@ -8,3 +8,4 @@ export const firebaseConfig = {
 export const isConfigured = firebaseConfig.apiKey !== "";
 
 export const GITHUB_REPO = "m3lloo/huss";
+export const RELEASES_URL = `https://github.com/${GITHUB_REPO}/releases`;

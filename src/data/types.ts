@@ -11,6 +11,7 @@ export interface Person {
   joinedAt: Date | null;
   /** null when they hide their online status, or have not opened a version that reports it. */
   lastSeen: Date | null;
+  /** Had HUSS open when this was loaded. Not worked out again later: the clock runs on, but this page hears nothing new. */
   online: boolean;
 }
 
@@ -41,6 +42,8 @@ export interface Backend {
   isAdmin(uid: string): Promise<boolean>;
   loadPeople(): Promise<PeopleData>;
   loadReleases(): Promise<Release[]>;
+  /** What `loadReleases` gave last time, to show while it runs or when it fails. */
+  lastReleases?(): Release[] | null;
 }
 
 /** An error whose message is written for the person reading the screen. */
