@@ -1,0 +1,31 @@
+/* The HUSS design system, shared with huss-website/frontend/src/styles/tokens.css, on an app type scale (1.2, no fluid sizes). */
+@font-face { font-family: "Bricolage"; src: url("../assets/fonts/Bricolage.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Plus Jakarta Sans"; src: url("../assets/fonts/PlusJakartaSans.ttf") format("truetype"); font-weight: 200 800; font-display: swap; }
+
+:root {
+  color-scheme: dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px;
+  --text-xs: 0.8125rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.1875rem; --text-xl: 1.4375rem; --text-2xl: 1.75rem; --text-3xl: 2.125rem; --text-figure: 4.5rem;
+  --font-display: "Bricolage", ui-sans-serif, system-ui, sans-serif; --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --display-weight: 800; --tracking-display: -0.03em;
+
+  --color-accent: oklch(93.2% 0.192 127); --color-accent-ink: oklch(15.7% 0.003 197); --color-focus: oklch(93.2% 0.192 127);
+  --color-paper: color-mix(in srgb, var(--color-accent) 2.5%, #0F1214); --color-paper-2: color-mix(in srgb, var(--color-accent) 3.5%, #1A1E21); --color-paper-3: color-mix(in srgb, var(--color-accent) 4%, #23292C);
+  --color-ink: oklch(97.1% 0.002 165); --color-ink-2: oklch(90% 0.004 170); --color-muted: oklch(73.3% 0.011 174);
+  --color-rule: color-mix(in srgb, var(--color-accent) 5%, #343B3E);
+  --color-error: oklch(75% 0.15 25);
+  --color-lip: color-mix(in srgb, black 45%, var(--color-paper-3)); --color-lip-accent: color-mix(in srgb, black 45%, var(--color-accent));
+  --color-accent-press: color-mix(in oklab, var(--color-accent) 86%, black);
+  --color-bar-quiet: color-mix(in oklab, var(--color-accent) 42%, var(--color-paper-2));
+  --color-hit: color-mix(in oklab, var(--color-accent) 26%, var(--color-paper-2));
+  --color-wall: color-mix(in srgb, var(--color-accent) 13%, var(--color-paper)); --color-wall-2: color-mix(in srgb, var(--color-accent) 17%, var(--color-paper));
+  --color-floor: color-mix(in srgb, var(--color-accent) 24%, var(--color-paper)); --color-skirting: color-mix(in srgb, var(--color-accent) 34%, var(--color-paper));
+
+  --radius-card: 24px; --radius-control: 12px; --radius-pill: 999px;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms;
+  --container: 1312px; --gutter: 32px; --gap-columns: 32px; --bar-h: 64px; --tabbar-h: 0px;
+  --z-raised: 10; --z-sticky: 200; --z-sticky-nav: 300; --z-toast: 500;
+}
+@media (max-width: 60rem) { :root { --gutter: 24px; --gap-columns: 24px; } }
+@media (max-width: 44rem) { :root { --gutter: 16px; --gap-columns: 16px; --bar-h: 56px; --tabbar-h: 64px; --text-figure: 3.5rem; } }
