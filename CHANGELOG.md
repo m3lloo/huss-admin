@@ -2,6 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## [0.1.1] - 2026-12-25
+
+### Changed
+
+- Connected to the HUSS Firebase project, so the sign-in page replaces the setup page.
+
 ## [0.1.0] - 2026-12-25
 
 ### Added
